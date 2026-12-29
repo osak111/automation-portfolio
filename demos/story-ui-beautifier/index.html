@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AuraForge · 交互作品美化 Agent Demo</title>
+<style>
+  :root {
+    --bg: #0f1018;
+    --panel: rgba(24, 26, 40, 0.88);
+    --panel-border: rgba(255, 255, 255, 0.10);
+    --text: #eef0f7;
+    --muted: #98a0bc;
+    --accent: #e4a951;
+    --accent-2: #6d7cff;
+    --accent-soft: rgba(228, 169, 81, 0.14);
+    --danger: #f06565;
+    --ok: #3fcf8e;
+    --radius: 16px;
+    --font-display: "Georgia", "Noto Serif SC", serif;
+    --font-ui: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --chat-align: left;
+    --density: 14px;
+    --stage-bg: radial-gradient(circle at 20% 10%, rgba(228,169,81,0.16), transparent 45%), radial-gradient(circle at 85% 90%, rgba(109,124,255,0.18), transparent 42%), linear-gradient(145deg, #0d0e16 0%, #16182a 100%);
+  }
+  html[data-theme="xianxia"] {
+    --bg: #f4f1ea;
+    --panel: rgba(255, 252, 245, 0.90);
+    --panel-border: rgba(45, 76, 67, 0.16);
+    --text: #1c2824;
+    --muted: #5a6d66;
+    --accent: #2c6e5b;
+    --accent-2: #b8843f;
+    --accent-soft: rgba(44, 110, 91, 0.12);
+    --stage-bg: radial-gradient(circle at 15% 15%, rgba(44,110,91,0.16), transparent 42%), radial-gradient(circle at 85% 80%, rgba(184,132,63,0.14), transparent 45%), linear-gradient(160deg, #f3efe6 0%, #e5ede9 100%);
+  }
+  html[data-theme="cyberpunk"] {
+    --bg: #090812;
+    --panel: rgba(15, 14, 30, 0.88);
+    --panel-border: rgba(0, 245, 212, 0.25);
+    --text: #e9faff;
+    --muted: #8499b5;
+    --accent: #00f5d4;
+    --accent-2: #ff3e9d;
+    --accent-soft: rgba(0, 245, 212, 0.12);
+    --stage-bg: radial-gradient(circle at 80% 10%, rgba(255,62,157,0.22), transparent 40%), radial-gradient(circle at 15% 85%, rgba(0,245,212,0.18), transparent 45%), linear-gradient(145deg, #07060f 0%, #14102a 100%);
+  }
+  html[data-theme="archive"] {
+    --bg: #171311;
+    --panel: rgba(34, 27, 23, 0.90);
+    --panel-border: rgba(217, 178, 124, 0.22);
+    --text: #f3e9dc;
+    --muted: #b09b87;
+    --accent: #d9a05b;
+    --accent-2: #a45b4e;
+    --accent-soft: rgba(217, 160, 91, 0.14);
+    --stage-bg: radial-gradient(circle at 50% 0%, rgba(217,160,91,0.18), transparent 48%), linear-gradient(165deg, #161210 0%, #241b16 100%);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-ui); }
+  body { background: var(--stage-bg); }
+  .app {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 14px;
+    height: 100vh;
+    padding: 14px;
+    max-width: 1480px;
+    margin: 0 auto;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.24);
+  }
+  .studio {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 14px;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: center; justify-content: space-between; }
+  .brand h1 { font-size: 16px; margin: 0; letter-spacing: 0.4px; display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--panel-border); font-weight: 600; }
+  .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  textarea, input[type="text"], select {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--panel-border);
+    background: rgba(127,127,150,0.08);
+    color: var(--text);
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+  }
+  textarea { min-height: 110px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; line-height: 1.45; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  button {
+    border: 1px solid var(--panel-border);
+    background: rgba(127,127,150,0.12);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform .12s ease, border-color .15s ease, background .15s ease;
+  }
+  button:hover { border-color: var(--accent); transform: translateY(-1px); }
+  button.primary { background: var(--accent); color: #101218; border-color: transparent; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 5px 9px; font-size: 11px; border-radius: 99px; }
+  .chip.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .log {
+    flex: 1;
+    overflow-y: auto;
+    border-top: 1px solid var(--panel-border);
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 11.5px;
+  }
+  .log-item { padding: 6px 8px; border-radius: 8px; background: rgba(127,127,150,0.08); border-left: 3px solid var(--accent); }
+  .log-item .t { color: var(--muted); font-size: 10.5px; }
+
+  /* Preview Stage */
+  .stage-wrap { display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow: hidden; }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; flex-wrap: wrap; gap: 8px; }
+  .toolbar .row { flex: 0 0 auto; }
+  .toolbar .row > * { flex: 0 0 auto; white-space: nowrap; }
+  .stage-outer { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 4px; }
+  .device {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: width .22s ease, height .22s ease;
+  }
+  .device.mobile {
+    flex: none;
+    width: 390px;
+    height: min(844px, 100%);
+    border: 3px solid var(--panel-border);
+    border-radius: 28px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+  }
+  .game {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    height: 100%;
+    min-height: 0;
+  }
+  .game.layout-side {
+    grid-template-columns: 230px 1fr;
+    grid-template-rows: auto 1fr auto;
+  }
+  .game.layout-side .hero { grid-column: 1 / -1; }
+  .game.layout-side .status-rail { grid-column: 1; grid-row: 2 / 4; grid-template-columns: 1fr; align-content: start; border-right: 1px solid var(--panel-border); border-bottom: none; overflow-y: auto; }
+  .game.layout-side .chat-area { grid-column: 2; grid-row: 2; }
+  .game.layout-side .composer { grid-column: 2; grid-row: 3; }
+
+  .hero {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--panel-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
+  }
+  .hero-title { font-family: var(--font-display); font-size: 20px; margin: 0; line-height: 1.2; }
+  .hero-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .status-rail {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--panel-border);
+    background: rgba(127,127,150,0.04);
+  }
+  .stat {
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--panel-border);
+    background: rgba(127,127,150,0.06);
+  }
+  .stat-top { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; gap: 6px; }
+  .stat-name { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar { height: 6px; border-radius: 99px; background: rgba(127,127,150,0.22); overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .25s ease; }
+  .chat-area {
+    padding: var(--density) 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .msg {
+    max-width: min(86%, 720px);
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--panel-border);
+    line-height: 1.62;
+    font-size: 14px;
+    word-break: break-word;
+  }
+  .msg.narrator { align-self: flex-start; background: rgba(127,127,150,0.07); }
+  .msg.player { align-self: flex-end; background: var(--accent-soft); border-color: var(--accent); }
+  .msg-role { font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 4px; letter-spacing: 0.4px; }
+  .composer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--panel-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(127,127,150,0.04);
+  }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; }
+  .choice-btn { font-size: 11.5px; padding: 6px 10px; border-radius: 99px; background: var(--accent-soft); border-color: var(--panel-border); }
+  .device.mobile .game.layout-side { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr auto; }
+  .device.mobile .game.layout-side .status-rail { grid-column: 1; grid-row: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); border-right: none; border-bottom: 1px solid var(--panel-border); }
+  .device.mobile .status-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 5px; vertical-align: middle; border: 1px solid rgba(255,255,255,0.28); }
+  .device.mobile .game.layout-side .chat-area { grid-column: 1; grid-row: 3; }
+  .device.mobile .game.layout-side .composer { grid-column: 1; grid-row: 4; }
+  .device.mobile .hero { padding: 12px 14px; }
+  .device.mobile .hero-title { font-size: 17px; }
+  .device.mobile .stat { flex: 1 1 46%; min-width: 0; }
+  .highlight-edit { outline: 2px solid var(--accent); outline-offset: -2px; }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; height: auto; min-height: 100vh; }
+    .studio { max-height: 460px; }
+    .stage-outer { min-height: 540px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Left: Agent Beautifier Control Panel -->
+  <aside class="card studio">
+    <div class="brand">
+      <h1>AuraForge <span class="badge">UI Agent Demo</span></h1>
+      <span class="badge" id="patchVersion">v1</span>
+    </div>
+
+    <div>
+      <div class="section-label">1. 输入作品 JSON 设定</div>
+      <div class="row" style="margin-bottom:6px">
+        <select id="presetSelect">
+          <option value="starport">示例：星港迷雾（悬疑科幻）</option>
+          <option value="xianxia">示例：青岚问道录（东方仙侠）</option>
+          <option value="archive">示例：第7档案局（民国怪谈）</option>
+        </select>
+        <button id="analyzeBtn" class="primary" style="flex:0 0 auto">解析生成</button>
+      </div>
+      <textarea id="jsonInput" spellcheck="false"></textarea>
+    </div>
+
+    <div>
+      <div class="section-label">2. 主题方向（仅换视觉 Token，不动结构）</div>
+      <div class="chips" id="themeChips">
+        <button class="chip active" data-theme="starport"><span class="swatch" style="background:#e4a951"></span>星港暗金</button>
+        <button class="chip" data-theme="xianxia"><span class="swatch" style="background:#2c6e5b"></span>宣纸青黛</button>
+        <button class="chip" data-theme="cyberpunk"><span class="swatch" style="background:#00f5d4"></span>赛博霓虹</button>
+        <button class="chip" data-theme="archive"><span class="swatch" style="background:#d9a05b"></span>旧档羊皮</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">3. 布局切换 &amp; 局部对话微调（支持撤销）</div>
+      <div class="row" style="margin-bottom:6px">
+        <button id="layoutTopBtn">顶部状态栏</button>
+        <button id="layoutSideBtn">侧边状态栏</button>
+      </div>
+      <div class="row" style="margin-bottom:6px">
+        <input id="patchInput" type="text" placeholder="例：把标题改成暮色星港 / 把灵力改成99999测试防破版" />
+        <button id="applyPatchBtn" class="primary" style="flex:0 0 auto">局部修改</button>
+      </div>
+      <div class="chips" style="margin-bottom:6px">
+        <button class="chip" data-cmd="压力值设为99999">测超长数值</button>
+        <button class="chip" data-cmd="对话区紧凑一点">紧凑间距</button>
+        <button class="chip" data-cmd="对话区宽松一点">宽松间距</button>
+        <button class="chip" data-cmd="隐藏时间徽章">隐藏徽章</button>
+        <button class="chip" data-cmd="显示时间徽章">显示徽章</button>
+      </div>
+      <div class="row">
+        <button id="undoBtn" disabled>撤销上一步 (0)</button>
+        <button id="resetBtn">重置</button>
+      </div>
+    </div>
+
+    <div class="log" id="patchLog"></div>
+  </aside>
+
+  <!-- Right: Live Interactive Preview Stage -->
+  <section class="stage-wrap">
+    <div class="card toolbar">
+      <div style="font-size:12px;color:var(--muted)">
+        实时预览 · 支持 <strong>状态数据突变防破版</strong> / <strong>局部 Patch Diff</strong> / <strong>多步撤销</strong> / <strong>390×844 手机视口</strong>
+      </div>
+      <div class="row" style="flex:0 0 auto">
+        <button id="vpDesktop" class="primary">桌面视口</button>
+        <button id="vpMobile">390×844 手机</button>
+      </div>
+    </div>
+
+    <div class="stage-outer">
+      <div class="card device" id="deviceFrame">
+        <div class="game" id="gameRoot">
+          <header class="hero" id="heroBlock">
+            <div>
+              <h2 class="hero-title" id="gameTitle"></h2>
+              <div class="hero-sub" id="gameSubtitle"></div>
+            </div>
+            <span class="badge" id="timeBadge"></span>
+          </header>
+
+          <section class="status-rail" id="statusRail"></section>
+
+          <main class="chat-area" id="chatArea"></main>
+
+          <footer class="composer" id="composerBlock">
+            <div class="choices" id="choiceList"></div>
+            <div class="row">
+              <input id="playerMsg" type="text" placeholder="输入行动或对话指令…" />
+              <button id="sendBtn" class="primary" style="flex:0 0 auto">发送</button>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const PRESETS = {
+  starport: {
+    title: "星港迷雾 · 零号泊位",
+    subtitle: "太空歌剧悬疑 · 船员对话与理智/信用双轨",
+    theme: "starport",
+    layout: "top",
+    timeLabel: "星历 2248 · 03:17",
+    showTimeBadge: true,
+    density: 14,
+    stats: [
+      { key: "hp", label: "生命值", value: 84, max: 100 },
+      { key: "sanity", label: "理智", value: 62, max: 100 },
+      { key: "credit", label: "信用点", value: 1450, max: 5000 },
+      { key: "alert", label: "警戒度", value: 38, max: 100 }
+    ],
+    messages: [
+      { role: "narrator", speaker: "泊位播报", text: "冷雾从气闸缝隙渗入廊道。通讯终端突然闪烁，发件人正是三天前失踪的领航员林澈。" },
+      { role: "player", speaker: "我", text: "调出黑匣子最后 30 秒的音频，同时通知值班安保封锁 B 区。" },
+      { role: "narrator", speaker: "AI 辅脑", text: "指令已记录。警告：音频频段检测到与母船相同的加密签名，是否继续解密？" }
+    ],
+    choices: ["解密隐藏音频", "独自前往 B 区", "向舰长隐瞒并保存备份"]
+  },
+  xianxia: {
+    title: "青岚问道录",
+    subtitle: "水墨修仙 · 灵力/心境/因果三元推演",
+    theme: "xianxia",
+    layout: "side",
+    timeLabel: "甲辰年 · 惊蛰夜",
+    showTimeBadge: true,
+    density: 16,
+    stats: [
+      { key: "qi", label: "灵力", value: 780, max: 1000 },
+      { key: "mind", label: "心境", value: 91, max: 100 },
+      { key: "karma", label: "因果值", value: 14, max: 100 },
+      { key: "realm", label: "筑基进度", value: 67, max: 100 }
+    ],
+    messages: [
+      { role: "narrator", speaker: "山灵", text: "松涛骤止，石阶尽头的青铜古灯无风自燃。师兄递来一枚沾血的玉简，低声道：宗门大阵今夜开了第三道缝。" },
+      { role: "player", speaker: "我", text: "先以神识探查玉简禁制，不急着表态。" }
+    ],
+    choices: ["运转清心诀探简", "直奔藏经阁求证", "将玉简交给执法长老"]
+  },
+  archive: {
+    title: "第 7 档案局 · 潮声案",
+    subtitle: "民国怪谈 · 线索链/压力值/身份伪装",
+    theme: "archive",
+    layout: "top",
+    timeLabel: "1934 年冬 · 雨",
+    showTimeBadge: true,
+    density: 14,
+    stats: [
+      { key: "stress", label: "压力", value: 29, max: 100 },
+      { key: "clues", label: "线索", value: 5, max: 12 },
+      { key: "cover", label: "伪装度", value: 88, max: 100 },
+      { key: "funds", label: "银元", value: 42, max: 100 }
+    ],
+    messages: [
+      { role: "narrator", speaker: "档案室", text: "旧电报机自己吐出一截纸带，上面印着你明早才打算寄出的那封信的编号。" },
+      { role: "player", speaker: "我", text: "拍下纸带，检查室内还有谁进出过。" }
+    ],
+    choices: ["比对门卫登记簿", "烧掉原件只留抄本", "连夜约见线人"]
+  }
+};
+
+let state = structuredClone(PRESETS.starport);
+let historyStack = [];
+let patchSeq = 1;
+
+function clone(v) { return structuredClone(v); }
+function inferDirection(parsed) {
+  const blob = JSON.stringify(parsed || {}).toLowerCase();
+  if (/修仙|仙侠|宗门|灵力|水墨|江湖|武侠|古风/.test(blob)) {
+    return { theme: "xianxia", themeName: "宣纸青黛", layout: "side", reason: "检测到东方仙侠/古风要素，推荐侧边属性栏 + 宣纸青黛低饱和水墨 Token。" };
+  }
+  if (/赛博|霓虹|黑客|义体|cyber|neon|矩阵/.test(blob)) {
+    return { theme: "cyberpunk", themeName: "赛博霓虹", layout: "top", reason: "检测到赛博/黑客要素，推荐顶部 HUD + 高对比青粉霓虹 Token。" };
+  }
+  if (/太空|星港|星历|母船|舰长|科幻|泊位|sci-fi/.test(blob)) {
+    return { theme: "starport", themeName: "星港暗金", layout: "top", reason: "检测到科幻/星际叙事要素，推荐顶部双轨状态栏 + 深空暗金 Token。" };
+  }
+  if (/民国|档案|怪谈|克苏鲁|诡异|旧档|悬疑|案件|线索/.test(blob)) {
+    return { theme: "archive", themeName: "旧档羊皮", layout: "top", reason: "检测到怪谈/档案/推理解谜要素，推荐顶部线索栏 + 羊皮暖褐档案 Token。" };
+  }
+  return { theme: "starport", themeName: "星港暗金", layout: "top", reason: "检测到通用叙事要素，推荐顶部双轨状态栏 + 深空暗金 Token。" };
+}
+function snapshot(reason, targetId) {
+  historyStack.push(clone(state));
+  patchSeq += 1;
+  document.getElementById("patchVersion").textContent = "v" + patchSeq;
+  const log = document.getElementById("patchLog");
+  const div = document.createElement("div");
+  div.className = "log-item";
+  const meta = document.createElement("div");
+  meta.className = "t";
+  meta.textContent = `v${patchSeq} · ${new Date().toLocaleTimeString()} · 作用域: ${targetId || "global"}`;
+  const body = document.createElement("div");
+  body.textContent = reason;
+  div.appendChild(meta);
+  div.appendChild(body);
+  log.prepend(div);
+  if (targetId) {
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.classList.remove("highlight-edit");
+      void el.offsetWidth;
+      el.classList.add("highlight-edit");
+      setTimeout(() => el.classList.remove("highlight-edit"), 900);
+    }
+  }
+}
+
+function render() {
+  document.documentElement.setAttribute("data-theme", state.theme || "starport");
+  document.documentElement.style.setProperty("--density", (state.density || 14) + "px");
+  const game = document.getElementById("gameRoot");
+  game.className = state.layout === "side" ? "game layout-side" : "game";
+
+  document.getElementById("gameTitle").textContent = state.title || "未命名作品";
+  document.getElementById("gameSubtitle").textContent = state.subtitle || "";
+  const badge = document.getElementById("timeBadge");
+  badge.textContent = state.timeLabel || "";
+  badge.style.display = state.showTimeBadge === false ? "none" : "inline-block";
+
+  const rail = document.getElementById("statusRail");
+  rail.innerHTML = "";
+  (state.stats || []).forEach(st => {
+    const max = Math.max(1, Number(st.max) || 100);
+    const val = Number(st.value) || 0;
+    const pct = Math.max(0, Math.min(100, (val / max) * 100));
+    const el = document.createElement("div");
+    el.className = "stat";
+    const top = document.createElement("div");
+    top.className = "stat-top";
+    const nm = document.createElement("span");
+    nm.className = "stat-name";
+    nm.title = String(st.label ?? "");
+    nm.textContent = String(st.label ?? "");
+    const vl = document.createElement("span");
+    vl.className = "stat-val";
+    vl.title = `${val} / ${max}`;
+    vl.textContent = val.toLocaleString();
+    top.appendChild(nm);
+    top.appendChild(vl);
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    const fill = document.createElement("i");
+    fill.style.width = `${pct}%`;
+    bar.appendChild(fill);
+    el.appendChild(top);
+    el.appendChild(bar);
+    rail.appendChild(el);
+  });
+
+  const chat = document.getElementById("chatArea");
+  chat.innerHTML = "";
+  (state.messages || []).forEach(m => {
+    const box = document.createElement("div");
+    box.className = "msg " + (m.role === "player" ? "player" : "narrator");
+    const roleEl = document.createElement("div");
+    roleEl.className = "msg-role";
+    roleEl.textContent = m.speaker || (m.role === "player" ? "玩家" : "旁白");
+    const textEl = document.createElement("div");
+    textEl.textContent = m.text;
+    box.appendChild(roleEl);
+    box.appendChild(textEl);
+    chat.appendChild(box);
+  });
+  chat.scrollTop = chat.scrollHeight;
+
+  const choices = document.getElementById("choiceList");
+  choices.innerHTML = "";
+  (state.choices || []).forEach(ch => {
+    const b = document.createElement("button");
+    b.className = "choice-btn";
+    b.textContent = ch;
+    b.onclick = () => sendAction(ch);
+    choices.appendChild(b);
+  });
+
+  document.querySelectorAll("#themeChips .chip").forEach(c => {
+    c.classList.toggle("active", c.dataset.theme === state.theme);
+  });
+  const undoBtn = document.getElementById("undoBtn");
+  undoBtn.disabled = historyStack.length === 0;
+  undoBtn.textContent = `撤销上一步 (${historyStack.length})`;
+  document.getElementById("jsonInput").value = JSON.stringify({
+    title: state.title, subtitle: state.subtitle, timeLabel: state.timeLabel, stats: state.stats, choices: state.choices
+  }, null, 2);
+}
+
+function sendAction(text) {
+  const clean = (text || "").trim();
+  if (!clean) return;
+  snapshot(`追加玩家行动（其余节点不变）`, "chatArea");
+  state.messages.push({ role: "player", speaker: "我", text: clean });
+  state.messages.push({ role: "narrator", speaker: "系统推演", text: `已响应「${clean}」：状态与历史记录已保持锁定，局部更新完成。` });
+  render();
+}
+
+function applyPatchCommand(cmd) {
+  const c = (cmd || "").trim();
+  if (!c) return;
+  const numMatch = c.match(/(?:改为|改成|设为|调到|=)\s*(-?\d+)/);
+  if (c.includes("标题")) {
+    const m = c.match(/(?:改为|改成|换成)\s*(.+)$/);
+    if (m) { snapshot(`标题 → ${m[1].trim()}`, "heroBlock"); state.title = m[1].trim(); render(); return; }
+  }
+  if (c.includes("副标题")) {
+    const m = c.match(/(?:改为|改成|换成)\s*(.+)$/);
+    if (m) { snapshot(`副标题 → ${m[1].trim()}`, "heroBlock"); state.subtitle = m[1].trim(); render(); return; }
+  }
+  if (c.includes("紧凑")) { snapshot("对话区间距 → 10px", "chatArea"); state.density = 10; render(); return; }
+  if (c.includes("宽松")) { snapshot("对话区间距 → 22px", "chatArea"); state.density = 22; render(); return; }
+  if (c.includes("隐藏时间") || c.includes("隐藏徽章")) { snapshot("隐藏时间徽章", "heroBlock"); state.showTimeBadge = false; render(); return; }
+  if (c.includes("显示时间") || c.includes("显示徽章")) { snapshot("显示时间徽章", "heroBlock"); state.showTimeBadge = true; render(); return; }
+  if (c.includes("侧边")) { snapshot("布局 → 侧边状态栏", "gameRoot"); state.layout = "side"; render(); return; }
+  if (c.includes("顶部")) { snapshot("布局 → 顶部状态栏", "gameRoot"); state.layout = "top"; render(); return; }
+  if (numMatch && state.stats.length) {
+    const val = Number(numMatch[1]);
+    const target = state.stats.find(s => c.includes(s.label)) || state.stats[0];
+    snapshot(`${target.label} 数值 → ${val}（测试防破版）`, "statusRail");
+    target.value = val;
+    render();
+    return;
+  }
+  snapshot(`未命中结构指令，已记录局部备注：${c}`, "chatArea");
+  state.messages.push({ role: "narrator", speaker: "Agent Patch", text: `已按局部修改协议记录「${c}」，其余组件保持原样。` });
+  render();
+}
+
+document.getElementById("analyzeBtn").onclick = () => {
+  try {
+    const parsed = JSON.parse(document.getElementById("jsonInput").value);
+    const rec = inferDirection(parsed);
+    snapshot(`解析 JSON → 推荐「${rec.themeName}」+ ${rec.layout === "side" ? "侧边栏" : "顶部栏"}：${rec.reason}`, "gameRoot");
+    state = {
+      ...state,
+      ...parsed,
+      theme: parsed.theme || rec.theme,
+      layout: parsed.layout || rec.layout,
+      messages: parsed.messages || state.messages
+    };
+    render();
+  } catch (e) {
+    alert("JSON 解析失败：" + e.message);
+  }
+};
+document.getElementById("presetSelect").onchange = (e) => {
+  const k = e.target.value;
+  snapshot(`切换题材预设 → ${PRESETS[k].title}`, "gameRoot");
+  state = clone(PRESETS[k]);
+  render();
+};
+document.querySelectorAll("#themeChips .chip").forEach(btn => {
+  btn.onclick = () => {
+    snapshot(`主题 Token 切换 → ${btn.textContent}`, "gameRoot");
+    state.theme = btn.dataset.theme;
+    render();
+  };
+});
+document.getElementById("layoutTopBtn").onclick = () => { snapshot("布局切换 → 顶部状态栏", "statusRail"); state.layout = "top"; render(); };
+document.getElementById("layoutSideBtn").onclick = () => { snapshot("布局切换 → 侧边状态栏", "statusRail"); state.layout = "side"; render(); };
+document.getElementById("applyPatchBtn").onclick = () => {
+  const inp = document.getElementById("patchInput");
+  applyPatchCommand(inp.value);
+  inp.value = "";
+};
+document.querySelectorAll(".chips .chip[data-cmd]").forEach(btn => {
+  btn.onclick = () => applyPatchCommand(btn.dataset.cmd);
+});
+document.getElementById("undoBtn").onclick = () => {
+  if (!historyStack.length) return;
+  state = historyStack.pop();
+  patchSeq = Math.max(1, patchSeq - 1);
+  document.getElementById("patchVersion").textContent = "v" + patchSeq;
+  render();
+};
+document.getElementById("resetBtn").onclick = () => {
+  historyStack = [];
+  patchSeq = 1;
+  document.getElementById("patchVersion").textContent = "v1";
+  state = clone(PRESETS.starport);
+  document.getElementById("patchLog").innerHTML = "";
+  render();
+  const rec = inferDirection(state);
+  const log = document.getElementById("patchLog");
+  const div = document.createElement("div");
+  div.className = "log-item";
+  div.textContent = `已重置为默认示例（推荐 ${rec.themeName}）`;
+  log.prepend(div);
+};
+document.getElementById("sendBtn").onclick = () => {
+  const inp = document.getElementById("playerMsg");
+  sendAction(inp.value);
+  inp.value = "";
+};
+document.getElementById("playerMsg").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("sendBtn").click(); });
+document.getElementById("vpDesktop").onclick = () => {
+  document.getElementById("deviceFrame").classList.remove("mobile");
+  document.getElementById("vpDesktop").classList.add("primary");
+  document.getElementById("vpMobile").classList.remove("primary");
+};
+document.getElementById("vpMobile").onclick = () => {
+  document.getElementById("deviceFrame").classList.add("mobile");
+  document.getElementById("vpMobile").classList.add("primary");
+  document.getElementById("vpDesktop").classList.remove("primary");
+};
+
+render();
+(function addInitLog() {
+  const rec = inferDirection(state);
+  const log = document.getElementById("patchLog");
+  const div = document.createElement("div");
+  div.className = "log-item";
+  const meta = document.createElement("div");
+  meta.className = "t";
+  meta.textContent = `v1 · 初始化 · 推荐「${rec.themeName}」+ ${rec.layout === "side" ? "侧边栏" : "顶部栏"}`;
+  const body = document.createElement("div");
+  body.textContent = rec.reason;
+  div.appendChild(meta);
+  div.appendChild(body);
+  log.prepend(div);
+})();
+</script>
+</body>
+</html>

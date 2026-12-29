@@ -14,7 +14,17 @@ Ready-to-deploy workflows, Python automation scripts, web research & structured 
 - **Use case**: Structured trajectory datasets & competitive research pipelines with full tool I/O and explicit `成功 / 部分成功 / 失败` error logging.
 - **Compliance**: 100% public read-only sources, desensitized, zero PII or secrets.
 
-### 3. Capabilities
+### 3. [AuraForge · Interactive Story UI Beautifier Agent Demo (`Live`)](https://osak111.github.io/automation-portfolio/demos/story-ui-beautifier/)
+- **Source**: [`demos/story-ui-beautifier/index.html`](./demos/story-ui-beautifier/index.html)
+- **Use case**: Single-file interactive prototype for AI story / Tavern-style narrative UI generation and iterative local refinement.
+- **Capabilities demonstrated**:
+  - JSON world-setting parsing with automatic theme & layout direction inference (sci-fi, xianxia, cyberpunk, archive)
+  - 4 decoupled CSS-token visual themes with zero structural drift
+  - Top vs. sidebar status-rail layout switching
+  - Scoped natural-language local patches (`highlight-edit` target indicator + version log + multi-step undo)
+  - Overflow-safe numeric bars (`99,999` stress test) and `390×844` mobile frame preview
+
+### 4. Capabilities
 - **Workflow Automation**: n8n (self-hosted Docker), Dify, webhooks, REST APIs, CRM/Calendar/Slack/Telegram integrations
 - **Python & Data**: Web scraping (public sites & APIs), CSV/Excel/JSON ETL & validation, FastAPI microservices, scheduled jobs
 - **Bots & Alerts**: Telegram / Discord bots, monitoring & notification pipelines, Playwright automation
