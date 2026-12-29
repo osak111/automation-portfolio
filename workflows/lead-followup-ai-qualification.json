@@ -1,0 +1,182 @@
+{
+  "name": "White-Label Missed-Call & Form Lead Follow-Up + AI Qualification + Calendar Booking",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "10000000-0000-4000-8000-000000000001",
+      "name": "Lead Webhook (Form / Missed Call)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "source", "value": "={{ $json.body?.source || $json.source || 'web_form' }}", "type": "string" },
+            { "id": "a2", "name": "name", "value": "={{ ($json.body?.name || $json.name || 'there').trim() }}", "type": "string" },
+            { "id": "a3", "name": "phone", "value": "={{ ($json.body?.phone || $json.phone || '').replace(/[^\\d+]/g, '') }}", "type": "string" },
+            { "id": "a4", "name": "email", "value": "={{ ($json.body?.email || $json.email || '').trim().toLowerCase() }}", "type": "string" },
+            { "id": "a5", "name": "message", "value": "={{ ($json.body?.message || $json.message || 'Missed inbound call').trim() }}", "type": "string" },
+            { "id": "a6", "name": "received_at", "value": "={{ $now.toISO() }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "10000000-0000-4000-8000-000000000002",
+      "name": "Normalize Lead Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false, "typeValidation": "strict" },
+          "conditions": [
+            { "id": "c1", "leftValue": "={{ $json.phone || $json.email }}", "rightValue": "", "operator": { "type": "string", "operation": "notEmpty" } }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "10000000-0000-4000-8000-000000000003",
+      "name": "Has Contact Info?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', response_format: { type: 'json_object' }, temperature: 0.2, messages: [ { role: 'system', content: 'You qualify inbound leads for local service businesses (US/UK/AU). Return ONLY JSON with keys: score (1-10 int), intent (booking|quote|spam|support), urgency (high|medium|low), recommended_action (send_booking_link|manual_callback|ignore), reply_sms (friendly concise SMS under 160 chars inviting them to book).' }, { role: 'user', content: 'Source: ' + $json.source + '\\nName: ' + $json.name + '\\nMessage: ' + $json.message } ] }) }}",
+        "options": { "timeout": 15000 }
+      },
+      "id": "10000000-0000-4000-8000-000000000004",
+      "name": "AI Lead Qualification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Normalize Lead Fields').item.json;\nlet parsed = { score: 5, intent: 'quote', urgency: 'medium', recommended_action: 'manual_callback', reply_sms: `Hi ${lead.name}, thanks for reaching out! Reply here or book a quick call: {{BOOKING_URL}}` };\ntry {\n  const raw = $json.choices?.[0]?.message?.content || '{}';\n  parsed = { ...parsed, ...JSON.parse(raw) };\n} catch (e) {\n  parsed.parse_error = true;\n}\nreturn [{ json: { ...lead, ...parsed } }];"
+      },
+      "id": "10000000-0000-4000-8000-000000000005",
+      "name": "Parse Qualification Safely",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 220]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false, "typeValidation": "strict" },
+          "conditions": [
+            { "id": "c2", "leftValue": "={{ $json.intent }}", "rightValue": "spam", "operator": { "type": "string", "operation": "notEquals" } },
+            { "id": "c3", "leftValue": "={{ $json.score }}", "rightValue": 5, "operator": { "type": "number", "operation": "gte" } }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "10000000-0000-4000-8000-000000000006",
+      "name": "Qualified Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1320, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SMS_WEBHOOK_URL || 'https://api.twilio.com/2010-04-01/Accounts/ACCOUNT_SID/Messages.json' }}",
+        "sendBody": true,
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            { "name": "To", "value": "={{ $json.phone }}" },
+            { "name": "From", "value": "={{ $env.TWILIO_FROM_NUMBER || '+10000000000' }}" },
+            { "name": "Body", "value": "={{ $json.reply_sms }}" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "10000000-0000-4000-8000-000000000007",
+      "name": "Send Instant SMS Follow-Up",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1540, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CALENDAR_WEBHOOK_URL || 'https://api.cal.com/v2/bookings' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ eventTypeId: $env.CAL_EVENT_TYPE_ID || 'REPLACE_ID', attendees: [{ name: $json.name, email: $json.email, phone: $json.phone }], metadata: { score: $json.score, source: $json.source, urgency: $json.urgency } }) }}",
+        "options": {}
+      },
+      "id": "10000000-0000-4000-8000-000000000008",
+      "name": "Sync Lead / Booking Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1540, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OWNER_ALERT_WEBHOOK || 'https://hooks.slack.com/services/REPLACE' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: `[Lead ${$json.urgency.toUpperCase()} | ${$json.score}/10] ${$json.name} (${$json.phone || $json.email}) via ${$json.source}: ${$json.message}` }) }}",
+        "options": {}
+      },
+      "id": "10000000-0000-4000-8000-000000000009",
+      "name": "Alert Business Owner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1760, 220]
+    },
+    {
+      "parameters": {},
+      "id": "10000000-0000-4000-8000-000000000010",
+      "name": "Log Low-Priority / Invalid",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1540, 460]
+    }
+  ],
+  "connections": {
+    "Lead Webhook (Form / Missed Call)": { "main": [[{ "node": "Normalize Lead Fields", "type": "main", "index": 0 }]] },
+    "Normalize Lead Fields": { "main": [[{ "node": "Has Contact Info?", "type": "main", "index": 0 }]] },
+    "Has Contact Info?": {
+      "main": [
+        [{ "node": "AI Lead Qualification", "type": "main", "index": 0 }],
+        [{ "node": "Log Low-Priority / Invalid", "type": "main", "index": 0 }]
+      ]
+    },
+    "AI Lead Qualification": { "main": [[{ "node": "Parse Qualification Safely", "type": "main", "index": 0 }]] },
+    "Parse Qualification Safely": { "main": [[{ "node": "Qualified Lead?", "type": "main", "index": 0 }]] },
+    "Qualified Lead?": {
+      "main": [
+        [
+          { "node": "Send Instant SMS Follow-Up", "type": "main", "index": 0 },
+          { "node": "Sync Lead / Booking Link", "type": "main", "index": 0 }
+        ],
+        [{ "node": "Log Low-Priority / Invalid", "type": "main", "index": 0 }]
+      ]
+    },
+    "Send Instant SMS Follow-Up": { "main": [[{ "node": "Alert Business Owner", "type": "main", "index": 0 }]] },
+    "Sync Lead / Booking Link": { "main": [[{ "node": "Alert Business Owner", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "lead-followup" }, { "name": "ai-qualification" }, { "name": "white-label" }]
+}
