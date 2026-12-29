@@ -1,0 +1,19 @@
+Invoice: INV-2026-001
+Date: 2026-12-18
+Total: $1,250.50 | Vendor: Northstar Automation | Contact: billing@northstar.example
+Note: Q4 n8n white-label rollout milestone 1.
+---
+单号：ACN-8842 | 日期：2026年12月20日 | 金额：RMB 8,800
+联系邮箱：ops@qinglan.example | 备注：Dify 知识库接入与自动化巡检
+---
+REF: EU-7712-A / Date: 2026/12/22 / Amount: €640.00
+Account Payable: finance@atelier-lyon.example
+---
+Invoice: INV-2026-001
+Date: 2026-12-18
+Total: $1,250.50 | Vendor: Northstar Automation | Contact: billing@northstar.example
+Note: Duplicate forwarded email copy (must be caught by dedup).
+---
+Unstructured note without invoice number or email, amount USD 99.00, 2026-12-25.
+---
+REF: BAD-DATE-01 | Date: 2026-13-45 | Total: $420 | Contact: broken@test.example
