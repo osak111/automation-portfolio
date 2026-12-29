@@ -24,7 +24,11 @@ Ready-to-deploy workflows, Python automation scripts, web research & structured 
   - Scoped natural-language local patches (`highlight-edit` target indicator + version log + multi-step undo)
   - Overflow-safe numeric bars (`99,999` stress test) and `390×844` mobile frame preview
 
-### 4. Capabilities
+### 4. [Messy Document → Structured JSON / CSV / SQLite ETL Pipeline (`Python`)](./pipelines/doc-to-structured-etl/)
+- **Use case**: Productized `$150 / 1-day` pattern turning messy invoices, emails, or web snippets into clean, deduplicated datasets with zero silent data loss.
+- **Highlights**: Zero external dependencies (Python 3.10+ stdlib), SHA-256 composite deduplication, explicit quarantine table (`records` + `quarantine`), simultaneous JSON/CSV/SQLite exports, and passing unit tests.
+
+### 5. Capabilities
 - **Workflow Automation**: n8n (self-hosted Docker), Dify, webhooks, REST APIs, CRM/Calendar/Slack/Telegram integrations
 - **Python & Data**: Web scraping (public sites & APIs), CSV/Excel/JSON ETL & validation, FastAPI microservices, scheduled jobs
 - **Bots & Alerts**: Telegram / Discord bots, monitoring & notification pipelines, Playwright automation
